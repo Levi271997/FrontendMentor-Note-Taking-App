@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+/* light-dark(light value, dark value) follows the color-scheme set below */
+@theme {
+  --color-surface: light-dark(#ffffff, #0e121b);
+  --color-canvas: light-dark(#f3f5f8, #232530);
+  --color-ink: light-dark(#0e121b, #ffffff);
+  --color-ink-soft: light-dark(#2b303b, #e0e4ea);
+  --color-body: light-dark(#232530, #cacfd8);
+  --color-muted: light-dark(#717784, #99a0ae);
+  --color-line: light-dark(#e0e4ea, #232530);
+  --color-line-strong: light-dark(#cacfd8, #525866);
+  --color-line-icon: light-dark(#e0e4ea, #2b303b);
+  --color-tag: light-dark(#e0e4ea, #525866);
+  --color-radio: light-dark(#e0e4ea, #525866);
+  --color-focus: #99a0ae;
+
+  --color-accent: #335cff;
+  --color-accent-dark: #2547d0;
+  --color-accent-soft: light-dark(#ebf1ff, #232530);
+  --color-danger: #fb3748;
+  --color-danger-dark: #d92d3c;
+  --color-danger-ink: light-dark(#d92d3c, #fb3748);
+  --color-success: #21c16b;
+
+  --color-button: light-dark(#f3f5f8, #232530);
+  --color-button-ink: light-dark(#525866, #cacfd8);
+
+  --color-dialog: light-dark(#ffffff, #2b303b);
+  --color-dialog-line: light-dark(#e0e4ea, #525866);
+  --color-dialog-icon: light-dark(#f3f5f8, #525866);
+  --color-dialog-button: light-dark(#f3f5f8, #717784);
+  --color-dialog-button-ink: light-dark(#525866, #ffffff);
+}
+
+:root {
+  color-scheme: light dark;
+  --menu-shadow: light-dark(rgb(240 240 240 / 0.6), rgb(0 0 0 / 0.5));
+  --fab-shadow: light-dark(rgb(202 207 216 / 0.7), rgb(0 0 0 / 0.7));
+  --app-font: var(--font-inter);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-font="serif"] {
+  --app-font: var(--font-noto-serif);
+}
+
+:root[data-font="mono"] {
+  --app-font: var(--font-source-code-pro);
+}
+
+@layer base {
+  body {
+    background: var(--color-canvas);
+    font-family: var(--app-font), sans-serif;
+    letter-spacing: -0.2px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  input[type="search"]::-webkit-search-cancel-button {
+    cursor: pointer;
+  }
+}
