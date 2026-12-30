@@ -24,6 +24,7 @@ import { BackLink, SearchField, ViewLink, buttonClass } from "./ui";
 
 const NEW = "new";
 const TOAST_TIME = 6000;
+const NOT_STORED = "Your browser could not save this. The change will be lost when you close the page.";
 
 /** The notes, title and messages for the current view */
 function describeView({ view, tag, query }: Location, notes: Note[]) {
@@ -98,13 +99,14 @@ export function NotesApp() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const hasUnsavedText = Object.keys(drafts).length > 0;
+  const notesAreStored = notesStore.useIsStored();
+  const wouldLoseWork = Object.keys(drafts).length > 0 || !notesAreStored;
   useEffect(() => {
-    if (!hasUnsavedText) return;
+    if (!wouldLoseWork) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [hasUnsavedText]);
+  }, [wouldLoseWork]);
 
   // If the focused element has gone, put keyboard users at the start of the new content
   useEffect(() => {
@@ -117,8 +119,9 @@ export function NotesApp() {
     if (isGone) mainRef.current?.focus({ preventScroll: true });
   }, [location.view, location.tag, location.note, location.panel]);
 
-  function showToast(text: string, link?: ToastMessage["link"]) {
-    setToast({ text, link });
+  /** Says what was done, or that the browser could not store it */
+  function report(isStored: boolean, text: string, link?: ToastMessage["link"]) {
+    setToast(isStored ? { text, link } : { text: NOT_STORED, isError: true });
   }
 
   function dropDraft(key: string) {
@@ -135,7 +138,7 @@ export function NotesApp() {
   }
 
   function updateNote(id: string, changes: Partial<Note>) {
-    notesStore.set(notesStore.get().map((item) => (item.id === id ? { ...item, ...changes } : item)));
+    return notesStore.set(notesStore.get().map((item) => (item.id === id ? { ...item, ...changes } : item)));
   }
 
   function save() {
@@ -146,15 +149,16 @@ export function NotesApp() {
       content: draft.content,
       lastEdited: new Date().toISOString(),
     };
+    let isStored: boolean;
     if (note) {
-      updateNote(note.id, values);
+      isStored = updateNote(note.id, values);
     } else {
       const created: Note = { id: crypto.randomUUID(), isArchived: false, ...values };
-      notesStore.set([created, ...notesStore.get()]);
+      isStored = notesStore.set([created, ...notesStore.get()]);
       navigate({ view: "all", note: created.id }, { replace: true });
     }
     dropDraft(draftKey);
-    showToast("Note saved successfully!");
+    report(isStored, "Note saved successfully!");
   }
 
   function cancel() {
@@ -166,26 +170,27 @@ export function NotesApp() {
     setDialog(undefined);
     if (!note) return;
     if (dialog === "delete") {
-      notesStore.set(notesStore.get().filter((item) => item.id !== note.id));
+      const isStored = notesStore.set(notesStore.get().filter((item) => item.id !== note.id));
       dropDraft(note.id);
-      showToast("Note permanently deleted.");
+      report(isStored, "Note permanently deleted.");
     } else {
-      updateNote(note.id, { isArchived: true });
-      showToast("Note archived.", { label: "Archived Notes", to: { view: "archived" } });
+      const isStored = updateNote(note.id, { isArchived: true });
+      report(isStored, "Note archived.", { label: "Archived Notes", to: { view: "archived" } });
     }
     navigate(listLocation, { replace: true });
   }
 
   function restore() {
     if (!note) return;
-    updateNote(note.id, { isArchived: false });
-    showToast("Note restored to active notes.", { label: "All Notes", to: { view: "all" } });
+    const isStored = updateNote(note.id, { isArchived: false });
+    report(isStored, "Note restored to active notes.", { label: "All Notes", to: { view: "all" } });
     navigate(listLocation, { replace: true });
   }
 
   function search(query: string) {
-    // One history entry per search, not one per letter
-    navigate({ view: "search", query }, { replace: location.view === "search" });
+    // One history entry per search, not one per letter. The address bar is ahead of `location`.
+    const isSearching = new URLSearchParams(window.location.search).get("view") === "search";
+    navigate({ view: "search", query }, { replace: isSearching });
   }
 
   const heading = (
@@ -226,7 +231,7 @@ export function NotesApp() {
           className="flex min-h-0 flex-1 overflow-hidden rounded-t-lg bg-surface outline-none md:rounded-t-2xl xl:rounded-none"
         >
           {isSettings ? (
-            <Settings panel={location.panel} onSaved={() => showToast("Settings updated successfully!")} />
+            <Settings panel={location.panel} onSaved={(isStored) => report(isStored, "Settings updated successfully!")} />
           ) : (
             <>
               <section

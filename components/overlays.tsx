@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { Location } from "@/lib/location";
 import { Icon } from "./icons";
 import { Button, ViewLink } from "./ui";
@@ -24,8 +24,9 @@ export function ConfirmDialog({ kind, onConfirm, onClose }: { kind: DialogKind; 
   const ref = useRef<HTMLDialogElement>(null);
   const { title, icon, look, text } = DIALOGS[kind];
 
-  // showModal() keeps the keyboard inside the dialog and closes it on Escape
-  useEffect(() => {
+  // showModal() keeps the keyboard inside the dialog and closes it on Escape. A layout effect
+  // closes it while it is still on the page, so focus goes back to the button that opened it.
+  useLayoutEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
     return () => dialog?.close();
@@ -61,7 +62,7 @@ export function ConfirmDialog({ kind, onConfirm, onClose }: { kind: DialogKind; 
   );
 }
 
-export type ToastMessage = { text: string; link?: { label: string; to: Location } };
+export type ToastMessage = { text: string; isError?: boolean; link?: { label: string; to: Location } };
 
 export function Toast({ toast, onClose }: { toast?: ToastMessage; onClose: () => void }) {
   return (
@@ -70,7 +71,10 @@ export function Toast({ toast, onClose }: { toast?: ToastMessage; onClose: () =>
         <div
           className="pointer-events-auto flex w-full max-w-97.5 items-center gap-2 rounded-lg border border-dialog-line bg-dialog p-2 text-xs leading-[1.2] text-ink shadow-[0_16px_32px_-12px_rgb(14_18_27/0.3)]"
         >
-          <Icon name="checkmark" className="size-4 text-success" />
+          <Icon
+            name={toast.isError ? "cross" : "checkmark"}
+            className={`size-4 shrink-0 ${toast.isError ? "text-danger-ink" : "text-success"}`}
+          />
           <span className="flex-1">{toast.text}</span>
           {toast.link && (
             <ViewLink to={toast.link.to} className="rounded font-medium underline">{toast.link.label}</ViewLink>

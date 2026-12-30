@@ -34,15 +34,14 @@ const PANELS: Record<
   },
 };
 
-function SettingsForm({ panel, onSaved }: { panel: Panel; onSaved: () => void }) {
+function SettingsForm({ panel, onSaved }: { panel: Panel; onSaved: (isStored: boolean) => void }) {
   const { title, text, preference, options } = PANELS[panel];
   const preferences = preferencesStore.use();
   const [choice, setChoice] = useState<string>(preferences[preference]);
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    preferencesStore.set({ ...preferences, [preference]: choice });
-    onSaved();
+    onSaved(preferencesStore.set({ ...preferences, [preference]: choice }));
   }
 
   return (
@@ -84,7 +83,7 @@ function SettingsForm({ panel, onSaved }: { panel: Panel; onSaved: () => void })
   );
 }
 
-export function Settings({ panel, onSaved }: { panel?: Panel; onSaved: () => void }) {
+export function Settings({ panel, onSaved }: { panel?: Panel; onSaved: (isStored: boolean) => void }) {
   // Phones show the menu first. Desktop has room for both, so it opens the first panel.
   const shown = panel ?? "color";
 

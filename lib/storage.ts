@@ -9,15 +9,16 @@ export type Preferences = {
 /**
  * A value that lives in localStorage and re-renders every component using it.
  * If storage is blocked or full, the value still works until the page is closed.
+ * `parse` turns saved data into a value, or gives undefined to use the fallback.
  */
-function createStore<T>(key: string, fallback: T, isValid: (value: unknown) => boolean) {
+function createStore<T>(key: string, fallback: T, parse: (saved: unknown) => T | undefined) {
   const listeners = new Set<() => void>();
   let value: T | undefined;
+  let isStored = true;
 
   function read(): T {
     try {
-      const saved: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
-      return isValid(saved) ? (saved as T) : fallback;
+      return parse(JSON.parse(localStorage.getItem(key) ?? "null")) ?? fallback;
     } catch {
       return fallback;
     }
@@ -26,14 +27,17 @@ function createStore<T>(key: string, fallback: T, isValid: (value: unknown) => b
   const get = () => (value ??= read());
   const notify = () => listeners.forEach((listener) => listener());
 
+  /** Returns false if the browser could not store the value. It is then only kept in memory. */
   function set(next: T) {
     value = next;
     try {
       localStorage.setItem(key, JSON.stringify(next));
+      isStored = true;
     } catch {
-      // Keep going with the value in memory
+      isStored = false;
     }
     notify();
+    return isStored;
   }
 
   function subscribe(listener: () => void) {
@@ -41,6 +45,7 @@ function createStore<T>(key: string, fallback: T, isValid: (value: unknown) => b
     const onStorage = (event: StorageEvent) => {
       if (event.key !== key && event.key !== null) return;
       value = read();
+      isStored = true;
       notify();
     };
     listeners.add(listener);
@@ -52,35 +57,39 @@ function createStore<T>(key: string, fallback: T, isValid: (value: unknown) => b
   }
 
   const use = () => useSyncExternalStore(subscribe, get, () => fallback);
+  const useIsStored = () => useSyncExternalStore(subscribe, () => isStored, () => true);
 
-  return { get, set, use };
+  return { get, set, use, useIsStored };
 }
 
-const isNote = (value: unknown) => {
+const isNote = (value: unknown): value is Note => {
   const note = value as Note | null;
   return (
     typeof note?.id === "string" &&
     typeof note.title === "string" &&
     typeof note.content === "string" &&
     typeof note.lastEdited === "string" &&
-    Array.isArray(note.tags)
+    Array.isArray(note.tags) &&
+    note.tags.every((tag) => typeof tag === "string")
   );
 };
 
-export const notesStore = createStore<Note[]>(
-  "notes",
-  seedNotes,
-  (value) => Array.isArray(value) && value.every(isNote),
-);
+export const notesStore = createStore<Note[]>("notes", seedNotes, (saved) => {
+  if (!Array.isArray(saved)) return undefined;
+  // One damaged note is left out, so it never costs you the others
+  const notes = saved.filter(isNote);
+  const allDamaged = saved.length > 0 && notes.length === 0;
+  return allDamaged ? undefined : notes;
+});
 
 export const preferencesStore = createStore<Preferences>(
   "preferences",
   { theme: "system", font: "sans" },
   (value) => {
     const saved = value as Preferences | null;
-    return (
+    const isValid =
       ["light", "dark", "system"].includes(saved?.theme ?? "") &&
-      ["sans", "serif", "mono"].includes(saved?.font ?? "")
-    );
+      ["sans", "serif", "mono"].includes(saved?.font ?? "");
+    return isValid && saved ? saved : undefined;
   },
 );

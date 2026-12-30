@@ -1,5 +1,6 @@
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 import { type Location, navigate, toHref } from "@/lib/location";
+import { useSearchText } from "@/lib/search-text";
 import { Icon } from "./icons";
 
 /** A real link, so it can be opened in a new tab, that changes view without a page load. */
@@ -41,6 +42,7 @@ export function BackLink({ to, children }: { to: Location; children: ReactNode }
 }
 
 export function SearchField({ value, onChange, id }: { value: string; onChange: (value: string) => void; id: string }) {
+  const field = useSearchText(value, onChange);
   return (
     <div className="flex items-center gap-2 rounded-lg border border-line-strong bg-surface px-4 text-muted shadow-xs focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus hover:bg-canvas">
       <Icon name="search" />
@@ -48,8 +50,7 @@ export function SearchField({ value, onChange, id }: { value: string; onChange: 
       <input
         id={id}
         type="search"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
+        {...field}
         placeholder="Search by title, content, or tags…"
         className="min-w-0 flex-1 bg-transparent py-3 text-sm leading-[1.3] text-ink outline-none placeholder:text-muted"
       />

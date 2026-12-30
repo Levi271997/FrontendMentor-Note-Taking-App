@@ -36,7 +36,7 @@ Notes and settings are saved in your own browser with `localStorage`. There is n
 
 | Folder | What is in it |
 | --- | --- |
-| `app/` | Page, layout, fonts and global styles |
+| `app/` | Page, layout and global styles |
 | `components/` | The parts of the screen |
 | `lib/` | Notes, saving, the URL and the sample data |
 

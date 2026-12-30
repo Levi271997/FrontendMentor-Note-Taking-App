@@ -1,40 +1,14 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
+import { Inter, Noto_Serif, Source_Code_Pro } from "next/font/google";
 import { applyPreferencesScript } from "@/lib/preferences-script";
 import "./globals.css";
 
-const inter = localFont({
-  variable: "--font-inter",
-  src: [
-    { path: "./fonts/Inter_18pt-Regular.ttf", weight: "400" },
-    { path: "./fonts/Inter_18pt-Medium.ttf", weight: "500" },
-    { path: "./fonts/Inter_18pt-SemiBold.ttf", weight: "600" },
-    { path: "./fonts/Inter_18pt-Bold.ttf", weight: "700" },
-  ],
-});
+// Downloaded when the site is built and served from the site itself, not from Google
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
-// Only downloaded when someone picks these fonts
-const notoSerif = localFont({
-  variable: "--font-noto-serif",
-  preload: false,
-  src: [
-    { path: "./fonts/NotoSerif-Regular.ttf", weight: "400" },
-    { path: "./fonts/NotoSerif-Medium.ttf", weight: "500" },
-    { path: "./fonts/NotoSerif-SemiBold.ttf", weight: "600" },
-    { path: "./fonts/NotoSerif-Bold.ttf", weight: "700" },
-  ],
-});
-
-const sourceCodePro = localFont({
-  variable: "--font-source-code-pro",
-  preload: false,
-  src: [
-    { path: "./fonts/SourceCodePro-Regular.ttf", weight: "400" },
-    { path: "./fonts/SourceCodePro-Medium.ttf", weight: "500" },
-    { path: "./fonts/SourceCodePro-SemiBold.ttf", weight: "600" },
-    { path: "./fonts/SourceCodePro-Bold.ttf", weight: "700" },
-  ],
-});
+// Only fetched by the browser when someone picks these fonts
+const notoSerif = Noto_Serif({ subsets: ["latin"], variable: "--font-noto-serif", preload: false });
+const sourceCodePro = Source_Code_Pro({ subsets: ["latin"], variable: "--font-source-code-pro", preload: false });
 
 export const metadata: Metadata = {
   title: "Notes | Note-taking web app",
