@@ -117,7 +117,7 @@ export function NotesApp() {
     const focused = document.activeElement;
     const isGone = !focused || focused === document.body || focused.getClientRects().length === 0;
     if (isGone) mainRef.current?.focus({ preventScroll: true });
-  }, [location.view, location.tag, location.note, location.panel]);
+  }, [location.view, location.tag, location.note, location.panel, draftKey]);
 
   /** Says what was done, or that the browser could not store it */
   function report(isStored: boolean, text: string, link?: ToastMessage["link"]) {
